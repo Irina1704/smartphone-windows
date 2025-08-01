@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Смартфонные Окна Сайтов</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #login-btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        #admin-panel {
+            display: none;
+            margin-bottom: 20px;
+        }
+
+        #add-btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+
+        #sites-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 30px; /* Пробел между экранами */
+            max-width: 1280px; /* Для новых размеров */
+            width: 100%;
+        }
+
+        .phone-frame {
+            position: relative;
+            width: 100%;
+            max-width: 310px; /* Ширина ~1 см больше */
+            height: 610px; /* Высота ~1 см больше */
+            background-color: #000;
+            border-radius: 40px;
+            border: 10px solid #000;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .phone-screen {
+            width: 100%;
+            height: calc(100% - 40px); /* Место для кнопки */
+            border: none;
+            overflow: auto; /* Прокрутка внутри iframe */
+        }
+
+        .fullscreen-btn {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            background-color: #fff;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 5px 10px;
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            cursor: pointer;
+            z-index: 10;
+            display: none; /* Показывать только для админа */
+        }
+
+        .empty-frame {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            color: #fff;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        /* Responsive дизайн */
+        @media (max-width: 1280px) {
+            #sites-container {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 960px) {
+            #sites-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 640px) {
+            #sites-container {
+                grid-template-columns: 1fr; /* По одному в ряд на смартфонах */
+            }
+            .phone-frame {
+                max-width: 100%;
+                height: 510px; /* Адаптация для мобильных */
+            }
+        }
+
+        /* Модальное окно для пароля */
+        #modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+
+        #modal-content {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        #password-input {
+            margin: 10px 0;
+            padding: 10px;
+            width: 200px;
+        }
+
+        #submit-password {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        /* Модальное для добавления сайта */
+        #add-modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+
+        #add-modal-content {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        #site-url {
+            margin: 10px 0;
+            padding: 10px;
+            width: 300px;
+        }
+
+        #save-site {
+            padding: 10px 20px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <button id="login-btn">Войти</button>
+    <div id="admin-panel">
+        <button id="add-btn">Плюс</button>
+    </div>
+    <div id="sites-container"></div>
+
+    <!-- Модальное окно для пароля -->
+    <div id="modal">
+        <div id="modal-content">
+            <h2>Введите пароль</h2>
+            <input type="password" id="password-input">
+            <button id="submit-password">Отправить</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно для добавления сайта -->
+    <div id="add-modal">
+        <div id="add-modal-content">
+            <h2>Введите URL сайта</h2>
+            <input type="text" id="site-url" placeholder="https://example.com">
+            <button id="save-site">Сохранить</button>
+        </div>
+    </div>
+
+    <script>
+        const PASSWORD = "XaiGrok2025SecurePass!"; // Сложный пароль, используйте этот
+        let isAdmin = false;
+        let sites = JSON.parse(localStorage.getItem('sites')) || [];
+
+        function renderSites() {
+            const container = document.getElementById('sites-container');
+            container.innerHTML = '';
+            sites.forEach((url, index) => {
+                const frame = document.createElement('div');
+                frame.className = 'phone-frame';
+                frame.innerHTML = `
+                    <iframe class="phone-screen" src="${url}" sandbox="allow-scripts allow-same-origin" loading="lazy"></iframe>
+                    <button class="fullscreen-btn" onclick="openFullscreen('${url}')">Развернуть</button>
+                    ${isAdmin ? `<button class="delete-btn" style="display: block;" onclick="deleteSite(${index})">Удалить</button>` : ''}
+                `;
+                container.appendChild(frame);
+            });
+
+            // Добавление пустого фрейма для админа
+            if (isAdmin) {
+                const emptyFrame = document.createElement('div');
+                emptyFrame.className = 'phone-frame empty-frame';
+                emptyFrame.innerHTML = 'Добавить сайт';
+                emptyFrame.addEventListener('click', addSite);
+                container.appendChild(emptyFrame);
+            }
+        }
+
+        function addSite() {
+            document.getElementById('add-modal').style.display = 'flex';
+        }
+
+        function saveSite() {
+            const url = document.getElementById('site-url').value.trim();
+            if (url && !sites.includes(url)) {
+                sites.push(url);
+                localStorage.setItem('sites', JSON.stringify(sites));
+                renderSites();
+            } else if (sites.includes(url)) {
+                alert('Этот сайт уже добавлен!');
+            }
+            document.getElementById('add-modal').style.display = 'none';
+            document.getElementById('site-url').value = '';
+        }
+
+        function deleteSite(index) {
+            if (confirm('Удалить этот сайт?')) {
+                sites.splice(index, 1);
+                localStorage.setItem('sites', JSON.stringify(sites));
+                renderSites();
+            }
+        }
+
+        function openFullscreen(url) {
+            window.open(url, '_blank');
+        }
+
+        function checkPassword() {
+            const input = document.getElementById('password-input').value;
+            if (input === PASSWORD) {
+                isAdmin = true;
+                document.getElementById('admin-panel').style.display = 'block';
+                document.getElementById('login-btn').style.display = 'none';
+                renderSites(); // Перерендерить с кнопками удаления и пустым фреймом
+                alert('Вход успешен!');
+            } else {
+                alert('Неверный пароль!');
+            }
+            document.getElementById('modal').style.display = 'none';
+            document.getElementById('password-input').value = '';
+        }
+
+        // Инициализация
+        renderSites();
+
+        // События
+        document.getElementById('login-btn').addEventListener('click', () => {
+            document.getElementById('modal').style.display = 'flex';
+        });
+
+        document.getElementById('submit-password').addEventListener('click', checkPassword);
+
+        document.getElementById('add-btn').addEventListener('click', addSite);
+
+        document.getElementById('save-site').addEventListener('click', saveSite);
+
+        // Закрытие модальных по клику вне
+        window.addEventListener('click', (event) => {
+            if (event.target === document.getElementById('modal')) {
+                document.getElementById('modal').style.display = 'none';
+            }
+            if (event.target === document.getElementById('add-modal')) {
+                document.getElementById('add-modal').style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
